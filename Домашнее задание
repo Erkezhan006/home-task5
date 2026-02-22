@@ -1,0 +1,272 @@
+package Build.builder;
+
+public class HtmlReportBuilder implements IReportBuilder {
+
+    private Report report;
+
+    public HtmlReportBuilder() {
+        report = new Report();
+    }
+
+    @Override
+    public void setHeader(String header) {
+        report.setHeader("<h1>" + header + "</h1>");
+    }
+
+    @Override
+    public void setContent(String content) {
+        report.setContent("<p>" + content + "</p>");
+    }
+
+    @Override
+    public void setFooter(String footer) {
+        report.setFooter("<footer>" + footer + "</footer>");
+    }
+
+    @Override
+    public Report getReport() {
+        return report;
+    }
+}
+
+package Build.builder;
+
+public interface IReportBuilder {
+
+    void setHeader(String header);
+    void setContent(String content);
+    void setFooter(String footer);
+
+    Report getReport();
+}
+
+
+package Build.builder;
+
+public class Report {
+
+    private String header;
+    private String content;
+    private String footer;
+
+    public void setHeader(String header) {
+        this.header = header;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
+    }
+
+    public void setFooter(String footer) {
+        this.footer = footer;
+    }
+
+    public void show() {
+        System.out.println(header);
+        System.out.println(content);
+        System.out.println(footer);
+    }
+}
+package Build.builder;
+
+public class ReportDirector {
+
+    public void constructReport(IReportBuilder builder) {
+        builder.setHeader("Отчет за 2026 год");
+        builder.setContent("Продажи выросли на 25%");
+        builder.setFooter("Компания XYZ");
+    }
+}
+
+package Build.builder;
+
+public class TextReportBuilder implements IReportBuilder {
+
+    private Report report;
+
+    public TextReportBuilder() {
+        report = new Report();
+    }
+
+    @Override
+    public void setHeader(String header) {
+        report.setHeader("=== " + header + " ===");
+    }
+
+    @Override
+    public void setContent(String content) {
+        report.setContent(content);
+    }
+
+    @Override
+    public void setFooter(String footer) {
+        report.setFooter("--- " + footer + " ---");
+    }
+
+    @Override
+    public Report getReport() {
+        return report;
+    }
+}
+
+package Build.prototype;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Order implements Cloneable {
+
+    private List<Product> products;
+    private double deliveryCost;
+    private double discount;
+    private String paymentMethod;
+
+    public Order() {
+        products = new ArrayList<>();
+    }
+
+    public void addProduct(Product product) {
+        products.add(product);
+    }
+
+    public void setDeliveryCost(double deliveryCost) {
+        this.deliveryCost = deliveryCost;
+    }
+
+    public void setDiscount(double discount) {
+        this.discount = discount;
+    }
+
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+
+    @Override
+    public Order clone() {
+        Order newOrder = new Order();
+        for (Product p : products) {
+            newOrder.addProduct(p.clone());
+        }
+        newOrder.setDeliveryCost(deliveryCost);
+        newOrder.setDiscount(discount);
+        newOrder.setPaymentMethod(paymentMethod);
+        return newOrder;
+    }
+
+    public void showOrder() {
+        double total = 0;
+        for (Product p : products) {
+            total += p.getTotalPrice();
+        }
+
+        total += deliveryCost;
+        total -= discount;
+
+        System.out.println("Способ оплаты: " + paymentMethod);
+        System.out.println("Итого: " + total);
+    }
+}
+
+package Build.prototype;
+
+public class Product implements Cloneable {
+
+    private String name;
+    private double price;
+    private int quantity;
+
+    public Product(String name, double price, int quantity) {
+        this.name = name;
+        this.price = price;
+        this.quantity = quantity;
+    }
+
+    @Override
+    public Product clone() {
+        return new Product(name, price, quantity);
+    }
+
+    public double getTotalPrice() {
+        return price * quantity;
+    }
+}
+
+package Build.singleton;
+
+import java.io.*;
+import java.util.HashMap;
+import java.util.Map;
+
+public class ConfigurationManager {
+
+    private static volatile ConfigurationManager instance;
+    private Map<String, String> settings;
+
+    private ConfigurationManager() {
+        settings = new HashMap<>();
+    }
+
+    public static ConfigurationManager getInstance() {
+        if (instance == null) {
+            synchronized (ConfigurationManager.class) {
+                if (instance == null) {
+                    instance = new ConfigurationManager();
+                }
+            }
+        }
+        return instance;
+    }
+
+    public void setSetting(String key, String value) {
+        settings.put(key, value);
+    }
+
+    public String getSetting(String key) {
+        if (!settings.containsKey(key)) {
+            throw new RuntimeException("Настройка не найдена: " + key);
+        }
+        return settings.get(key);
+    }
+}
+
+package Build;
+
+import Build.singleton.ConfigurationManager;
+import Build.builder.*;
+import Build.prototype.*;
+
+public class Main {
+
+    public static void main(String[] args) {
+
+        // ===== Singleton =====
+        ConfigurationManager config = ConfigurationManager.getInstance();
+        config.setSetting("mode", "production");
+        System.out.println("Mode: " + config.getSetting("mode"));
+
+
+        // ===== Builder =====
+        ReportDirector director = new ReportDirector();
+
+        IReportBuilder textBuilder = new TextReportBuilder();
+        director.constructReport(textBuilder);
+        Report textReport = textBuilder.getReport();
+        textReport.show();
+
+        IReportBuilder htmlBuilder = new HtmlReportBuilder();
+        director.constructReport(htmlBuilder);
+        Report htmlReport = htmlBuilder.getReport();
+        htmlReport.show();
+
+
+        // ===== Prototype =====
+        Order original = new Order();
+        original.addProduct(new Product("Laptop", 1000, 1));
+        original.setDeliveryCost(50);
+        original.setDiscount(100);
+        original.setPaymentMethod("Card");
+
+        Order cloned = original.clone();
+        cloned.showOrder();
+    }
+}
